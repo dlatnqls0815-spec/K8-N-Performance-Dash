@@ -16,7 +16,7 @@
     }
     return {id:previous?previous.id:null,callback_delay_ms:previous?previous.callback_delay_ms:null,mode:texts.driveModeLabel||null,mode_event_elapsed_ms:freshFrame&&finite(freshFrame.modeEventMs,0,9007199254740991)?freshFrame.modeEventMs:null};
   }
-  var packetFields=['speed','rpm','outside','transmission','coolant','engineOil','voltage','gear','gearMode','pressureFL','pressureFR','pressureRL','pressureRR','tireUnitRaw','pedal','pedalRaw','steering','steeringRaw','steeringAgeMs','longitudinalG','lateralG','brakePressureBar','longitudinalMps2','lateralMps2','esp12LongRaw','esp12LatRaw','esp12PressureRaw','esp12LongFlags','esp12LatFlags','esp12PressureFlags','esp12AgeMs','esp12ReferenceOnly','esp12CalibrationVerified','brakeReferenceBar','brakePressureRatioPercent','brakeRatioSource','brakeRatioIsPedalPosition','streamLive','driveMode','driveModeLive','engineMode','steeringMode','suspensionMode','evActive','rpmVirtual','virtualRpm','realRpm'];
+  var packetFields=['speed','rpm','outside','transmission','coolant','engineOil','voltage','gear','gearMode','pressureFL','pressureFR','pressureRL','pressureRR','tireUnitRaw','pedal','pedalRaw','steering','steeringRaw','steeringAgeMs','longitudinalG','lateralG','brakePressureBar','longitudinalMps2','lateralMps2','esp12LongRaw','esp12LatRaw','esp12PressureRaw','esp12LongFlags','esp12LatFlags','esp12PressureFlags','esp12AgeMs','esp12ReferenceOnly','esp12CalibrationVerified','brakeReferenceBar','brakePressureRatioPercent','brakeRatioSource','brakeRatioIsPedalPosition','streamLive','driveMode','driveModeLive','engineMode','steeringMode','suspensionMode','evActive','rpmVirtual','virtualRpm','realRpm','vehicleLabel'];
   function receive(packet){
     var at=now(),transit=Date.now()-packet.t;
     if(!finite(packet.e,0,2147483647)||packet.e%1!==0||packet.e<epoch||!finite(packet.t,0,9007199254740991)||!finite(transit,0,250)||!Array.isArray(packet.d)||packet.d.length!==packetFields.length||!Array.isArray(packet.l)||packet.l.length!==15)return false;
@@ -34,7 +34,7 @@
     var data={};for(var key in frame.data)if(Object.prototype.hasOwnProperty.call(frame.data,key))data[key]=frame.data[key];
     function expired(i){return (mask&(1<<i))!==0;}
     if(expired(0))data.speed=null;if(expired(1)){data.rpm=null;data.evActive=false;data.rpmVirtual=false;}if(expired(2))data.outside=null;
-    if(expired(3))data.gear=!expired(4)&&!expired(5)&&/^D[1-6]$/.test(data.gear)?'D':null;if(expired(4))data.gearMode='기어 확인 중';if(expired(5))data.streamLive=false;
+    if(expired(3))data.gear=!expired(4)&&!expired(5)&&/^D[1-8]$/.test(data.gear)?'D':null;if(expired(4))data.gearMode='기어 확인 중';if(expired(5))data.streamLive=false;
     if(expired(6))data.transmission=null;if(expired(7))data.coolant=null;if(expired(8))data.engineOil=null;if(expired(9))data.voltage=null;
     if(expired(10)){data.pressureFL=data.pressureFR=data.pressureRL=data.pressureRR=null;data.tireUnitRaw=-1;}
     if(expired(11))data.pedal=null;if(expired(12))data.steering=null;
@@ -151,7 +151,7 @@
     attr('useBrakeRatioBar','width',ratioValid?String(240*Math.min(ratio/100,1)):'0');
   }
   function paintSteeringGuide(data,validSteering){
-    var visible=validSteering&&data.streamLive===true&&finite(data.steeringAgeMs,0,1499)&&typeof data.gear==='string'&&/^(P|N|D[1-6]?|[1-6])$/.test(data.gear);
+    var visible=validSteering&&data.streamLive===true&&finite(data.steeringAgeMs,0,1499)&&typeof data.gear==='string'&&/^(P|N|D[1-8]?|[1-8])$/.test(data.gear);
     attr('useSteeringGuide','visibility',visible?'visible':'hidden');
     if(!visible){guideAngle=null;for(var i=0;i<4;i++)attr(guidePaths[i],'d','');return;}
     if(guideAngle===data.steering)return;guideAngle=data.steering;
@@ -195,14 +195,15 @@
     paintSubMode('steeringMode','useSteeringMode',steerMode);
     paintSubMode('suspensionMode','useSuspensionMode',suspMode);
     paintRpmBadges(data.evActive===true,data.rpmVirtual===true);
+    if(typeof data.vehicleLabel==='string'&&data.vehicleLabel.length>0)text('vehicleName',data.vehicleLabel);
     if(refresh)last=now();
     text('speed',number(data.speed,0,300));
     text('rpm',number(data.rpm,0,8000));
     var validTemp=finite(data.outside,-40,60)&&data.outside>-40;text('outside',validTemp?(data.outside%1===0?data.outside.toFixed(0):data.outside.toFixed(1)):'—');
     text('transmission',thermal(data.transmission,-39,214));text('coolant',thermal(data.coolant,-47.25,142.5));text('engineOil',thermal(data.engineOil,-39.25,150.5));
-    var validGear=typeof data.gear==='string'&&/^(P|R|N|D[1-6]?|[1-6])$/.test(data.gear);
+    var validGear=typeof data.gear==='string'&&/^(P|R|N|D[1-8]?|[1-8])$/.test(data.gear);
     var shownGear=validGear?data.gear:'—';
-    if(validGear&&/^D[1-6]?$/.test(data.gear)&&(displayMode==='SPORT'||displayMode==='SPORT+'||engMode==='SPORT'))shownGear='S'+data.gear.substring(1);
+    if(validGear&&/^D[1-8]?$/.test(data.gear)&&(displayMode==='SPORT'||displayMode==='SPORT+'||engMode==='SPORT'))shownGear='S'+data.gear.substring(1);
     text('gear',shownGear);text('gearMode',typeof data.gearMode==='string'?data.gearMode:'기어 확인 중');
     text('voltage',finite(data.voltage,6,22.383)?data.voltage.toFixed(2):'—');
     for(var w=0;w<4;w++)text(wheelKeys[w],data.tireUnitRaw===0?number(data[wheelKeys[w]],1,254):'—');
@@ -224,7 +225,7 @@
     resizeViewport:fitDashboard,
     traceState:function(){var n=el('driveModeLabel');return {label:n?n.textContent:null,epoch:epoch,mode_event_ms:freshFrame?freshFrame.modeEventMs:null,mode_live:freshFrame?freshFrame.data.driveModeLive:null,initial_default:initialDefaultShown,lease_mask:freshFrame?freshFrame.mask:null};},
     profileFrame:profileFrame,
-    render:function(data){if(data&&data.v===14)return receive(data);if(data&&data.source==='v039'&&(!finite(data.epoch,0,2147483647)||data.epoch%1!==0||data.epoch<epoch))return false;freshFrame=null;return renderReading(data,true);},
+    render:function(data){if(data&&data.v===15)return receive(data);if(data&&data.source==='v039'&&(!finite(data.epoch,0,2147483647)||data.epoch%1!==0||data.epoch<epoch))return false;freshFrame=null;return renderReading(data,true);},
     clear:function(){last=-1;freshFrame=null;reset();}
   };
   reset();if(root.addEventListener)root.addEventListener('resize',fitDashboard,false);fitDashboard();root.setInterval(function(){var at=now();if(!freshFrame&&last>=0&&(at<last||at-last>=1800)){last=-1;reset();}else{if(freshFrame)expireFrame(freshFrame,at,false);paintShift();}},50);

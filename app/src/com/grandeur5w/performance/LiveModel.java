@@ -1,9 +1,13 @@
 package com.grandeur5w.performance;
 
-/** Values, source identity, freshness, and K8 6-speed virtual RPM / EV logic. No Android/OEM/IO. */
+/** Values, source identity, freshness, and K8 6AT HEV / 8AT Gasoline logic. No Android/OEM/IO. */
 public final class LiveModel {
     public static final long DYNAMIC_TTL_NS = 1500000000L;
+    public static final String LABEL_HEV = "K8 · 1.6T HYBRID";
+    public static final String LABEL_ICE = "K8 · GASOLINE 8AT";
     private final K8VirtualRpmModel virtualModel = new K8VirtualRpmModel();
+    private final K8GasolineGearModel gasolineGearModel = new K8GasolineGearModel();
+    private boolean iceMode;
 
     private Double speed, canSpeed, rpm, canRpm, outside;
     private Double voltage, pedal, steering;
@@ -49,11 +53,12 @@ public final class LiveModel {
     private long temperatureAt = -1, readyAt = -1, selectorAt = -1, binderSelectorAt = -1, currentAt = -1, streamAt = -1, manualSince = -1;
     private int selector = -1, binderSelector = -1, current = -1;
     private boolean stream, temperatureTrusted, stopped;
-    private String phase = "K8 GL3HEV 연결 확인 중";
+    private String phase = "K8 연결 확인 중";
 
     public static final class Snapshot {
         public final Double speed, rpm, realRpm, virtualRpm, outside, transmission, coolant, engineOil;
-        public final boolean evActive, rpmVirtual;
+        public final boolean evActive, rpmVirtual, iceMode;
+        public final String vehicleLabel;
         public final int calculatedGear;
         public final int[] thermalRaw;
         public final long[] thermalAgeMs;
@@ -75,7 +80,7 @@ public final class LiveModel {
         public final long[] remainingMs;
 
         Snapshot(Double s, Double displayRpm, Double realRpmVal, Double virtualRpmVal,
-                 boolean ev, boolean isVirt, int calcGear,
+                 boolean ev, boolean isVirt, boolean isIce, String vehicleLbl, int calcGear,
                  Double t, String g, String m, String text, boolean all, boolean wire, long tempAge,
                  Double[] values, int[] raw, long[] ages, Double volts, Double[] psi, int[] slots,
                  int vr, int vs, int vi, int ve, int ir, int unit, int ps, long va, long pa, long ia, String aux,
@@ -87,6 +92,8 @@ public final class LiveModel {
             virtualRpm = virtualRpmVal;
             evActive = ev;
             rpmVirtual = isVirt;
+            iceMode = isIce;
+            vehicleLabel = vehicleLbl;
             calculatedGear = calcGear;
             outside = t;
             gear = g;
@@ -136,6 +143,16 @@ public final class LiveModel {
 
     public synchronized void phase(String text) { phase = text; }
 
+    public synchronized void setIceMode(boolean value) {
+        if (iceMode != value) {
+            iceMode = value;
+            virtualModel.reset();
+            gasolineGearModel.reset();
+        }
+    }
+
+    public synchronized boolean isIceMode() { return iceMode; }
+
     public synchronized void speed(Double value, long at) {
         speed = value != null && finite(value) && value >= 0 && value <= 300 ? value : null;
         speedAt = at;
@@ -183,6 +200,7 @@ public final class LiveModel {
         selector = -1; current = -1;
         selectorAt = -1; currentAt = -1; manualSince = -1;
         virtualModel.reset();
+        gasolineGearModel.reset();
     }
 
     public synchronized void selector(int value, long at) {
@@ -219,7 +237,8 @@ public final class LiveModel {
     public synchronized void thermal(TemperatureCandidate c, long at) {
         if (stopped || c == null) return;
         int i = c.functionCode == TemperatureCandidate.TRANSMISSION_FUNCTION ? 0
-                : c.functionCode == TemperatureCandidate.COOLANT_FUNCTION ? 1 : 2;
+                : (c.functionCode == TemperatureCandidate.COOLANT_FUNCTION
+                || c.functionCode == TemperatureCandidate.ICE_COOLANT_FUNCTION) ? 1 : 2;
         thermalRaw[i] = c.rawValue;
         thermalAt[i] = at;
         thermal[i] = c.boundaryValue ? null : Double.valueOf(c.convertedC);
@@ -320,9 +339,30 @@ public final class LiveModel {
         int effectiveSelector = canSelFresh ? selector : (binderSelFresh ? binderSelector : -1);
         long effectiveSelectorAt = canSelFresh ? selectorAt : binderSelectorAt;
 
-        Integer actualGear = (wire && current >= 1 && current <= 6 && fresh(currentAt, now)
+        int maxGear = iceMode ? 8 : 6;
+        Integer actualGear = (wire && current >= 1 && current <= maxGear && fresh(currentAt, now)
                 && (effectiveSelector != 12 || currentAt >= manualSince)) ? Integer.valueOf(current) : null;
-        K8VirtualRpmModel.Result vr = virtualModel.update(s, realRpmVal, ped, effectiveSelector, actualGear, engineSport, now);
+
+        Double displayRpm;
+        Double virtualRpmVal;
+        boolean evActive;
+        boolean displayVirtual;
+        int calcGear;
+        if (iceMode) {
+            K8GasolineGearModel.Result gr = gasolineGearModel.update(s, realRpmVal, effectiveSelector, actualGear, now);
+            displayRpm = gr.displayRpm;
+            virtualRpmVal = null;
+            evActive = false;
+            displayVirtual = false;
+            calcGear = gr.gear;
+        } else {
+            K8VirtualRpmModel.Result vr = virtualModel.update(s, realRpmVal, ped, effectiveSelector, actualGear, engineSport, now);
+            displayRpm = vr.displayRpm;
+            virtualRpmVal = vr.virtualRpm;
+            evActive = vr.evActive;
+            displayVirtual = vr.displayVirtual;
+            calcGear = vr.gear;
+        }
 
         String g = null, mode = "기어 확인 중";
         if (effectiveSelector >= 0) {
@@ -331,12 +371,12 @@ public final class LiveModel {
                 case 7: g = "R"; mode = "후진"; break;
                 case 6: g = "N"; mode = "중립"; break;
                 case 5:
-                    g = vr.gear >= 1 && vr.gear <= 6 ? "D" + vr.gear : "D";
+                    g = calcGear >= 1 && calcGear <= maxGear ? "D" + calcGear : "D";
                     mode = "자동";
                     break;
                 case 12:
                     mode = "수동";
-                    if (vr.gear >= 1 && vr.gear <= 6) g = Integer.toString(vr.gear);
+                    if (calcGear >= 1 && calcGear <= maxGear) g = Integer.toString(calcGear);
                     break;
                 default: break;
             }
@@ -349,13 +389,13 @@ public final class LiveModel {
             ages[i] = age(thermalAt[i], now);
         }
 
-        Double displayRpm = vr.displayRpm;
         boolean basic = s != null && displayRpm != null && g != null;
         boolean complete = basic && t != null && values[1] != null;
+        String vehicleTag = iceMode ? "K8 가솔린 8AT" : "K8 HEV";
         String status = stopped ? "연결 종료"
-                : complete ? "K8 HEV 실차 수신 중"
+                : complete ? (vehicleTag + " 실차 수신 중")
                 : basic ? "온도 수신 확인 중"
-                : (s != null || realRpmVal != null) ? (g == null ? "기어 수신 확인 중" : "K8 HEV 수신 중")
+                : (s != null || realRpmVal != null) ? (g == null ? "기어 수신 확인 중" : (vehicleTag + " 수신 중"))
                 : phase;
 
         Double volts = wire && fresh(voltageAt, now) ? voltage : null;
@@ -378,7 +418,7 @@ public final class LiveModel {
 
         long wireLease = wire ? remaining(streamAt, now) : 0;
         long speedLease = s == null ? 0 : remaining(effectiveSpeedAt, now);
-        long rpmLease = displayRpm == null ? 0 : (vr.displayVirtual ? speedLease : remaining(effectiveRpmAt, now));
+        long rpmLease = displayRpm == null ? 0 : (displayVirtual ? speedLease : remaining(effectiveRpmAt, now));
         long selectorLease = effectiveSelector < 0 ? 0 : (canSelFresh ? Math.min(wireLease, remaining(effectiveSelectorAt, now)) : remaining(effectiveSelectorAt, now));
         long gearLease = g == null ? 0 : (actualGear != null ? Math.min(selectorLease, remaining(currentAt, now)) : selectorLease);
         long chassisLease = chassisNewestAt < 0 ? 0 : Math.min(wireLease, remaining(chassisNewestAt, now));
@@ -394,7 +434,8 @@ public final class LiveModel {
                 steer == null ? 0 : Math.min(wireLease, remaining(steeringAt, now)),
                 chassisLease
         };
-        return new Snapshot(s, displayRpm, realRpmVal, vr.virtualRpm, vr.evActive, vr.displayVirtual, vr.gear,
+        return new Snapshot(s, displayRpm, realRpmVal, virtualRpmVal, evActive, displayVirtual, iceMode,
+                iceMode ? LABEL_ICE : LABEL_HEV, calcGear,
                 t, g, mode, status, complete, wire, age(temperatureAt, now),
                 values, thermalRaw, ages, volts, psi, pressureRaw,
                 voltageRaw, voltageState, voltageInvalid, voltageError, intakeRaw, tireUnit, pressureStatus,

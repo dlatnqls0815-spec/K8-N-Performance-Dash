@@ -1,8 +1,17 @@
 package com.grandeur5w.systemcompat;
 
-/** Exact K8 GL3HEV V039 framework state pins. */
+/** K8 GL3HEV V039 exact framework pins and required canonical paths for K8 GL3 ICE. */
 public final class FrameworkApprovals {
     private FrameworkApprovals() {}
+    public static final String[] REQUIRED_PATHS = new String[] {
+        "/system/framework/automotive.odex",
+        "/system/framework/com.hkmc.ext.hcan.odex",
+        "/system/framework/com.infobank.odex",
+        "/system/framework/framework2.odex",
+        "/system/bin/hscand",
+        "/system/framework/automotive-service.jar",
+        "/system/framework/automotive-service.odex"
+    };
     public static final FrameworkStateVerifier.Manifest MANIFEST=new FrameworkStateVerifier.Manifest(
         new FrameworkStateVerifier.Entry[]{
             new FrameworkStateVerifier.Entry("/system/framework/automotive.odex","b4fdce93607f3a2fb7cbd9cdb49d8bf85a40fa1277f454b43f4ebf08c0c03128",5338976L),

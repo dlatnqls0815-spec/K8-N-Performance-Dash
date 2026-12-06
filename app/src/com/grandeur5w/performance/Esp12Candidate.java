@@ -1,12 +1,16 @@
 package com.grandeur5w.performance;
 
 /**
- * Pure K8 GL3HEV Gen3 CAN-FD chassis decoder combining YRS_01_10ms_2 (IMU G-force)
- * and ESC_01_10ms_3 (brake pressure bar).
+ * Pure K8 Gen3 CAN-FD chassis decoder combining YRS_01_10ms_2 (IMU G-force)
+ * and ESC_01_10ms_3 (12-bit brake pressure bar):
+ *  - HEV: IMU 0x0102, Brake 0x007d
+ *  - ICE (Gasoline/LPi): IMU 0x00c6, Brake 0x0070
  */
 public final class Esp12Candidate {
-    public static final int IMU_FUNCTION = 0x0102;   // YRS_01_10ms_2 (canId 0x04c)
-    public static final int BRAKE_FUNCTION = 0x007d; // ESC_01_10ms_3 (canId 0x063)
+    public static final int IMU_FUNCTION = 0x0102;       // HEV YRS_01_10ms_2 (canId 0x04c)
+    public static final int BRAKE_FUNCTION = 0x007d;     // HEV ESC_01_10ms_3 (canId 0x063)
+    public static final int ICE_IMU_FUNCTION = 0x00c6;   // ICE YRS_01_10ms_2 (canId 0x04c)
+    public static final int ICE_BRAKE_FUNCTION = 0x0070; // ICE ESC_01_10ms_3 (canId 0x063)
     public static final int LENGTH = 8;
     public static final double STANDARD_GRAVITY = 9.80665d;
     private static final double IMU_SCALE = 0.000127465d;
@@ -52,7 +56,7 @@ public final class Esp12Candidate {
     public int pressureFlags() { return hasPressure ? (pressureStatus | (pressureDiag << 1)) : -1; }
 
     public static Esp12Candidate decodeImu(int function, byte[] p) {
-        if (function != IMU_FUNCTION || p == null || p.length != LENGTH) return null;
+        if ((function != IMU_FUNCTION && function != ICE_IMU_FUNCTION) || p == null || p.length != LENGTH) return null;
         int latRaw = ((p[3] & 255) << 8) | (p[2] & 255);
         int lonRaw = ((p[5] & 255) << 8) | (p[4] & 255);
         double latG = latRaw * IMU_SCALE + IMU_OFFSET;
@@ -64,17 +68,17 @@ public final class Esp12Candidate {
     }
 
     public static Esp12Candidate decodeBrake(int function, byte[] p) {
-        if (function != BRAKE_FUNCTION || p == null || p.length != LENGTH) return null;
-        int presRaw = ((p[1] & 0x03) << 8) | (p[0] & 255);
-        boolean presBound = presRaw == 0x3ff;
+        if ((function != BRAKE_FUNCTION && function != ICE_BRAKE_FUNCTION) || p == null || p.length != LENGTH) return null;
+        int presRaw = ((p[1] & 0x0f) << 8) | (p[0] & 255);
+        boolean presBound = presRaw == 0xfff;
         double presBar = presRaw * 0.1d;
         return new Esp12Candidate(-1, -1, presRaw, 0.0, 0.0, presBar,
                 true, true, presBound, false, true);
     }
 
     public static Esp12Candidate decode(int function, byte[] payload) {
-        if (function == IMU_FUNCTION) return decodeImu(function, payload);
-        if (function == BRAKE_FUNCTION) return decodeBrake(function, payload);
+        if (function == IMU_FUNCTION || function == ICE_IMU_FUNCTION) return decodeImu(function, payload);
+        if (function == BRAKE_FUNCTION || function == ICE_BRAKE_FUNCTION) return decodeBrake(function, payload);
         return null;
     }
 

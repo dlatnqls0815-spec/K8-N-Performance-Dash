@@ -3,9 +3,9 @@ package com.grandeur5w.performance;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Compact UI-only protocol v14 (adds K8 independent Engine/Steering/Suspension modes + EV / Virtual RPM). */
+/** Compact UI-only protocol v15 (K8 HEV 6AT + Gasoline 8AT, independent modes, EV/V-RPM, vehicleLabel). */
 final class UiPayload {
-    static final int VERSION = 14;
+    static final int VERSION = 15;
 
     static final class ModeState {
         final String mode, engineMode, steeringMode, suspensionMode;
@@ -48,9 +48,9 @@ final class UiPayload {
     }
 
     static final class Encoder {
-        private final StringBuilder out = new StringBuilder(896);
+        private final StringBuilder out = new StringBuilder(960);
         private boolean first;
-        private final String[] quotedInput = new String[6], quotedJson = new String[6];
+        private final String[] quotedInput = new String[7], quotedJson = new String[7];
 
         private void separator() { if (first) first = false; else out.append(','); }
 
@@ -112,7 +112,7 @@ final class UiPayload {
             value(false); value(s.streamLive);
             text(mode == null ? null : mode.mode, 2);
             value(mode != null && mode.live);
-            // K8 HEV additions (indices 40..46)
+            // K8 additions (indices 40..47)
             text(mode == null ? null : mode.engineMode, 3);
             text(mode == null ? null : mode.steeringMode, 4);
             text(mode == null ? null : mode.suspensionMode, 5);
@@ -120,6 +120,7 @@ final class UiPayload {
             value(s.rpmVirtual);
             value(s.virtualRpm);
             value(s.realRpm);
+            text(s.vehicleLabel, 6);
             out.append("],\"l\":[");
             first = true;
             for (long remaining : s.remainingMs) value(remaining);
@@ -139,7 +140,7 @@ final class UiPayload {
             "esp12AgeMs", "esp12ReferenceOnly", "esp12CalibrationVerified",
             "brakeReferenceBar", "brakePressureRatioPercent", "brakeRatioSource", "brakeRatioIsPedalPosition",
             "streamLive", "driveMode", "driveModeLive",
-            "engineMode", "steeringMode", "suspensionMode", "evActive", "rpmVirtual", "virtualRpm", "realRpm"
+            "engineMode", "steeringMode", "suspensionMode", "evActive", "rpmVirtual", "virtualRpm", "realRpm", "vehicleLabel"
     };
 
     static JSONObject pack(LiveModel.Snapshot s, Double reference, String mode, boolean modeLive,
@@ -161,7 +162,7 @@ final class UiPayload {
                 PressureRatio.percent(s.chassis.brakeBar, reference), "user_reference_pressure", false,
                 s.streamLive, mode == null ? null : mode.mode, mode != null && mode.live,
                 mode == null ? null : mode.engineMode, mode == null ? null : mode.steeringMode, mode == null ? null : mode.suspensionMode,
-                s.evActive, s.rpmVirtual, s.virtualRpm, s.realRpm
+                s.evActive, s.rpmVirtual, s.virtualRpm, s.realRpm, s.vehicleLabel
         };
         for (Object value : values) data.put(value == null ? JSONObject.NULL : value);
         JSONArray leases = new JSONArray();

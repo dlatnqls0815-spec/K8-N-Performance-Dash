@@ -199,7 +199,7 @@ final class AutoSportMonitor implements Runnable {
             boolean configured = false;
             while (running()) {
                 if (!configured) {
-                    configured = CanProfile.matches(context, OemFeatureReadPlan.read(true));
+                    configured = CanProfile.matches(context, OemFeatureReadPlan.read(true), profile.variant);
                     if (!configured) {
                         state("차량 CAN 구성 확인 중");
                         Thread.sleep(1000);

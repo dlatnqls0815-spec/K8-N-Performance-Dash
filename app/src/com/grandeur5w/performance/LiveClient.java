@@ -167,21 +167,24 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
             Profile profile = new Profile();
             JSONObject framework = profile.verifyFramework();
             JSONObject start = obj();
-            put(start, "version", "1.1.0-k8hev");
+            put(start, "version", "1.2.0-k8");
             put(start, "uid", android.os.Process.myUid());
             put(start, "package", context.getPackageName());
             put(start, "build_matches", profile.matches);
+            put(start, "k8_variant", profile.variant.name());
             put(start, "framework", framework);
             record("start", start);
             if (!profile.matches || !framework.optBoolean("ok")) {
                 model.phase("현재 차량 소프트웨어 확인 필요");
                 return;
             }
+            model.setIceMode(profile.isGasoline());
             if (!active.get()) return;
             Map<String, Object> config = OemFeatureReadPlan.read(true);
-            boolean gearAllowed = CanProfile.matches(context, config);
+            boolean gearAllowed = CanProfile.matches(context, config, profile.variant);
             JSONObject observed = new JSONObject(config);
             put(observed, "verified_gear_profile", gearAllowed);
+            put(observed, "k8_variant", profile.variant.name());
             record("configuration", observed);
 
             bcm = lookup(ReadContract.BCM_SERVICE, ReadContract.BCM_DESCRIPTOR);
@@ -198,7 +201,7 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
             registerTemperature();
             if (!active.get()) return;
             if (gearAllowed) {
-                gear = new VerifiedGearConsumer(model);
+                gear = new VerifiedGearConsumer(model, profile.isGasoline());
                 throttleProfileReady = true;
                 can = SharedCanStream.subscribe("dashboard", new SharedCanStream.Sink() {
                     public void frame(long connection, HscanFrameDecoder.Frame f) {
@@ -401,6 +404,7 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
         put(j, "virtualRpm", s.virtualRpm);
         put(j, "evActive", s.evActive);
         put(j, "rpmVirtual", s.rpmVirtual);
+        put(j, "vehicleLabel", s.vehicleLabel);
         put(j, "outside", s.outside);
         put(j, "transmission", s.transmission);
         put(j, "coolant", s.coolant);
