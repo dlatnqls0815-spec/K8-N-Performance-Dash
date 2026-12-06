@@ -32,3 +32,5 @@ body,main{background:#000000;}
 .soundTitle,.soundGLabel,.soundStatus{fill:#999999}.soundButtonBox{fill:#151515;stroke:#303030}.soundPowerText{fill:#f4f4f4}.soundGear{fill:#999999}.soundPowerIcon{stroke:#999999}.soundOn .soundButtonBox{fill:#262626}.soundOn .soundPowerText{fill:#eeeeee}.soundOn .soundPowerIcon{stroke:#eeeeee}
 
 .soundToggleTrack{fill:#232323;stroke:#484848}.soundToggleText{fill:#a6a6a6}.soundOn .soundToggleTrack{fill:#eeeeee;stroke:#eeeeee}.soundOn .soundToggleText{fill:#141414}
+.modeBadgeRect{fill:#000000;stroke:#303030}.virtualBadgeRect{fill:#000000;stroke:#eeeeee}.virtualBadgeText{fill:#eeeeee}
+.evBadgeRect{fill:#072415;stroke:#39d97a}.evBadgeText{fill:#68f0a0}

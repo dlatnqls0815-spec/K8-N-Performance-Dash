@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; media-src 'none'; object-src 'none'; frame-src 'none'">
-<title>N 퍼포먼스 대시 · 그랜저</title><link rel="stylesheet" href="styles.css"><link id="themePaletteStyle" rel="stylesheet" href="themes.css">
+<title>N 퍼포먼스 대시 · K8 1.6T HYBRID</title><link rel="stylesheet" href="styles.css"><link id="themePaletteStyle" rel="stylesheet" href="themes.css">
 </head>
 <body><main>
-<img id="staticBackground" src="theme-backgrounds/original.png" alt="" aria-hidden="true"><svg id="dashboardRoot" viewBox="0 0 1600 600" preserveAspectRatio="none" role="img" aria-label="실차 차속 RPM 기어 외기온 변속기 온도 냉각수온 엔진오일 온도 배터리 전압 타이어 공기압 가속페달 조향각 실사용 화면" xmlns="http://www.w3.org/2000/svg">
+<img id="staticBackground" src="theme-backgrounds/original.png" alt="" aria-hidden="true"><svg id="dashboardRoot" viewBox="0 0 1600 600" preserveAspectRatio="none" role="img" aria-label="K8 하이브리드 실시간 차속 RPM 기어 외기온 냉각수 스티어링 서스펜션 가속페달 조향각 화면" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="background"><stop stop-color="#101d27" /><stop offset="1" stop-color="#091016" /></linearGradient>
 <radialGradient id="rearLightSpread" gradientUnits="userSpaceOnUse" cx="90" cy="400" r="140" gradientTransform="translate(0 400) scale(1 .4) translate(0 -400)">
 <stop offset="0" stop-color="#ff263c" stop-opacity=".60" /><stop offset=".32" stop-color="#ff263c" stop-opacity=".30" /><stop offset=".68" stop-color="#ff263c" stop-opacity=".10" /><stop offset="1" stop-color="#ff263c" stop-opacity="0" />
@@ -16,7 +16,7 @@
 <rect id="logoBackHit" x="18" y="10" width="114" height="62" rx="6" class="logoBackHit" pointer-events="all" /></g><g id="batteryHeader" aria-label="배터리 전압">
 <g id="batteryAspect" />
 <text x="785" y="51" text-anchor="end" class="headerVoltage" id="voltage">—</text></g>
-<text x="1000" y="51" text-anchor="end" class="small muted" id="driveModeLabel">모드 확인 중</text>
+<text x="1030" y="51" text-anchor="end" class="small muted" id="driveModeLabel">모드 확인 중</text>
 <g id="menuButton" role="button" tabindex="0" aria-label="설정">
 <rect x="1496" y="16" width="76" height="52" rx="9" class="controlHit" pointer-events="all" /><g id="settingsGearAspect" /></g>
 <defs><clipPath id="pageClip"><rect x="0" y="82" width="1600" height="518" /></clipPath></defs>
@@ -26,12 +26,30 @@
 <g id="rpmAspect">
 <path id="useRpmArc" d="M85 255 A160 160 0 0 1 405 255" class="arc useArc" stroke-dasharray="502.655 502.655" stroke-dashoffset="502.655" />
 </g>
+<g id="engineModeBadge" visibility="hidden">
+<g id="engineModeRectAspect"><rect id="engineModeRect" x="28" y="148" width="66" height="22" rx="4" class="modeBadgeRect" /></g>
+<text id="useEngineMode" x="61" y="164" text-anchor="middle" class="modeBadgeText">—</text>
+</g>
+<g id="virtualRpmBadge" visibility="hidden">
+<g id="virtualRectAspect"><rect id="virtualRpmRect" x="211" y="152" width="68" height="22" rx="5" class="virtualBadgeRect" /></g>
+<text id="useVirtualRpmText" x="245" y="168" text-anchor="middle" class="virtualBadgeText">V-RPM</text>
+</g>
 <text x="245" y="253" text-anchor="middle" class="reading useRpm" id="useRpm">—</text>
+<g id="evBadge" visibility="hidden" aria-label="EV 전기 주행 모드">
+<g id="evRectAspect"><rect id="evBadgeRect" x="292" y="210" width="58" height="34" rx="7" class="evBadgeRect" /></g>
+<text id="useEvBadgeText" x="321" y="235" text-anchor="middle" class="evBadgeText">EV</text>
+</g>
 <text id="rpmMinLabel" x="80" y="286" class="useMuted" /><text id="rpmMaxLabel" x="409" y="286" text-anchor="end" class="useMuted" />
 <g id="useLeds" /><text x="245" y="289" text-anchor="middle" class="shiftHint" id="useShiftHint" />
 <text x="625" y="252" text-anchor="middle" class="gear useGear" id="useGear">—</text>
 <text x="625" y="294" text-anchor="middle" class="mode" id="useGearMode">기어 확인 중</text>
-<text x="975" y="254" text-anchor="middle" class="reading useSpeed" id="useSpeed">—</text><text x="188" y="387" text-anchor="end" class="reading useTemperature" id="useOutside">—</text><text x="414" y="387" text-anchor="end" class="reading useTemperature" id="useTransmission">—</text><text x="640" y="387" text-anchor="end" class="reading useTemperature" id="useCoolant">—</text><text x="866" y="387" text-anchor="end" class="reading useTemperature" id="useEngineOil">—</text><text x="1040" y="387" text-anchor="middle" class="reading useSteeringMode" id="useSteeringMode">—</text>
+<text x="975" y="254" text-anchor="middle" class="reading useSpeed" id="useSpeed">—</text>
+<text x="168" y="387" text-anchor="end" class="reading useTemperature" id="useOutside">—</text>
+<text x="356" y="387" text-anchor="end" class="reading useTemperature" id="useTransmission">—</text>
+<text x="545" y="387" text-anchor="end" class="reading useTemperature" id="useCoolant">—</text>
+<text x="733" y="387" text-anchor="end" class="reading useTemperature" id="useEngineOil">—</text>
+<text x="870" y="387" text-anchor="middle" class="reading useSteeringMode" id="useSteeringMode">—</text>
+<text x="1058" y="387" text-anchor="middle" class="reading useSteeringMode" id="useSuspensionMode">—</text>
 <text x="245" y="515" text-anchor="end" class="reading pedalLive" id="usePedal">—</text><rect id="usePedalBar" x="48" y="552" width="0" height="10" rx="5" class="inputBar" />
 <text x="535" y="515" text-anchor="end" class="reading brakeLive" id="useBrakeBar">—</text><rect id="useBrakeRatioBar" x="340" y="552" width="0" height="10" rx="5" class="inputBar" />
 <g id="gAspect">
@@ -43,8 +61,6 @@
 <text x="894" y="551" text-anchor="end" class="reading liveGValue" id="useLatG">—</text>
 <text x="894" y="573" text-anchor="end" class="useMuted" id="useLatMps" />
 <g id="soundPanel">
-
-
 <g id="soundIndicator" aria-label="사운드 상태 확인 중" pointer-events="none"><circle cx="937" cy="522" r="12" class="soundIndicatorHalo"/><circle cx="937" cy="522" r="6.5" class="soundIndicatorCore"/></g>
 <g id="soundPowerButton" role="switch" tabindex="0" aria-label="액티브 사운드 전원" aria-checked="false" aria-disabled="true">
 <rect x="952" y="490" width="100" height="64" rx="10" class="soundToggleHit"/>

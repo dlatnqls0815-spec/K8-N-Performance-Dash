@@ -46,3 +46,8 @@ body,main{background:#ebeff2;}
 .soundTitle,.soundGLabel,.soundStatus{fill:#5f7080}.soundButtonBox{fill:#ffffff;stroke:#d0d8df}.soundPowerText{fill:#1e2a35}.soundGear{fill:#5f7080}.soundPowerIcon{stroke:#5f7080}.soundOn .soundButtonBox{fill:#e0edf4}.soundOn .soundPowerText{fill:#397b9b}.soundOn .soundPowerIcon{stroke:#397b9b}
 
 .soundToggleTrack{fill:#dce4ea;stroke:#bccbd5}.soundToggleText{fill:#5f7080}.soundOn .soundToggleTrack{fill:#397b9b;stroke:#397b9b}.soundOn .soundToggleText{fill:#ffffff}
+.modeSmart,.reading.modeSmart{fill:#b07814}.modeMyDrive,.reading.modeMyDrive{fill:#397b9b}
+.modeBadgeRect{fill:#ffffff;stroke:#91a5b4}.modeBadgeRect.badgeSport{stroke:#b92f42}.modeBadgeRect.badgeEco{stroke:#217740}.modeBadgeRect.badgeComfort{stroke:#1663aa}.modeBadgeRect.badgeSmart{stroke:#b07814}
+.modeBadgeText.modeSport{fill:#b92f42}.modeBadgeText.modeEco{fill:#217740}.modeBadgeText.modeComfort{fill:#1663aa}.modeBadgeText.modeSmart{fill:#b07814}
+.virtualBadgeRect{fill:#ffffff;stroke:#397b9b}.virtualBadgeText{fill:#397b9b}
+.evBadgeRect{fill:#e4f7ec;stroke:#1f9952}.evBadgeText{fill:#14783e}

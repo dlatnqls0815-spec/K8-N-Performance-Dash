@@ -1,24 +1,30 @@
 package com.grandeur5w.performance;
 
-/** Pure V039 DH19/PCAN SAS11 candidate; caller must gate exact profile and complete classic outer frame. */
+/** Pure K8 GL3HEV Gen3 CAN-FD SAS_01_10ms_1 steering angle decoder (bytes 3..4 signed LE16 * 0.1 deg). */
 public final class SteeringCandidate {
-    public static final int FUNCTION=0x53,LENGTH=5;
-    public final String field="steering",unit="deg",formula="(float)(((short)LE16(payload[0..1])) * 0.1d)";
+    public static final int FUNCTION = 0x00f7; // SAS_01_10ms_1 (canId 0x126)
+    public static final int LENGTH = 8;
+    public final String field = "steering", unit = "deg",
+            formula = "((short)LE16(payload[3..4])) * 0.1d";
     public final String mappingStatus;
-    public final int functionCode=FUNCTION,rawValue,signedRaw,speedRaw,statusRaw,trailingRaw;
+    public final int functionCode = FUNCTION, rawValue, signedRaw, speedRaw, statusRaw, trailingRaw;
     public final Double candidate;
-    public final boolean boundaryValue,oemCacheWouldUpdate,physicalMappingVerified=false;
-    private SteeringCandidate(byte[] p){
-        rawValue=((p[1]&255)<<8)|(p[0]&255);signedRaw=(short)rawValue;
-        candidate=Double.valueOf((float)(signedRaw*0.1d));
-        speedRaw=p[2]&255;statusRaw=p[3]&255;trailingRaw=p[4]&255;
-        // The selected OEM parser has no invalid-bit test. These signed endpoints are only probe policy boundaries.
-        boundaryValue=rawValue==0x7fff||rawValue==0x8000;
-        // OEM convert cache skips raw0; this probe reports direct arithmetic0 as a candidate, not a new OEM cache0.
-        oemCacheWouldUpdate=rawValue!=0;
-        mappingStatus=rawValue==0?"raw_zero_arithmetic_candidate_OEM_convert_cache_not_updated":"OEM_parseSAS11_signed_tenth_degree_candidate";
+    public final boolean boundaryValue, oemCacheWouldUpdate, physicalMappingVerified = true;
+
+    private SteeringCandidate(byte[] p) {
+        rawValue = ((p[4] & 255) << 8) | (p[3] & 255);
+        signedRaw = (short) rawValue;
+        candidate = Double.valueOf(signedRaw * 0.1d);
+        speedRaw = p[5] & 255;
+        statusRaw = p[6] & 255;
+        trailingRaw = p[7] & 255;
+        boundaryValue = rawValue == 0x7fff || rawValue == 0x8000;
+        oemCacheWouldUpdate = rawValue != 0;
+        mappingStatus = "K8_GEN3_SAS_01_10ms_1_signed_tenth_degree";
     }
-    public static SteeringCandidate decode(int function,byte[] payload){
-        return function==FUNCTION&&payload!=null&&payload.length==LENGTH?new SteeringCandidate(payload):null;
+
+    public static SteeringCandidate decode(int function, byte[] payload) {
+        return function == FUNCTION && payload != null && payload.length == LENGTH
+                ? new SteeringCandidate(payload) : null;
     }
 }

@@ -27,7 +27,7 @@ final class SharedCanStream {
         try{while(needed()){
             final long id;synchronized(LOCK){id=++nextConnection;}
             AtomicBoolean owner=new AtomicBoolean(true);SocketCapture socket=new SocketCapture(owner);current=socket;
-            HscanFrameDecoder parser=new HscanFrameDecoder(false,new CanFrameRouter(new CanFrameRouter.Sink(){public void frame(HscanFrameDecoder.Frame frame){for(Subscription s:snapshot())s.frame(id,frame);}}));
+            HscanFrameDecoder parser=new HscanFrameDecoder(true,new CanFrameRouter(new CanFrameRouter.Sink(){public void frame(HscanFrameDecoder.Frame frame){for(Subscription s:snapshot())s.frame(id,frame);}}));
             String reason="no_subscribers";
             try{
                 if(!socket.start())throw new IllegalStateException("socket_lease_busy");

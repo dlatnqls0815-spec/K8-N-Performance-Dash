@@ -12,11 +12,12 @@ import org.json.JSONObject;
 final class Profile {
     static Map<String, String> expected() {
         Map<String, String> p = new LinkedHashMap<String, String>();
-        p.put("ro.build.fingerprint", "hyundai/wp_daudioplus_hyundai_kr/wp_daudioplus_hyundai_kr:4.4.2/KVT49L/eng.vmadmin.20260902.183132:user/dev-keys");
-        p.put("ro.product.name", "wp_daudioplus_igpe21_kr");
-        p.put("ro.build.version.incremental", "eng.vmadmin.20260902.183132");
+        p.put("ro.build.fingerprint", "kia/wp_daudioplus_kia_kr/wp_daudioplus_kia_kr:4.4.2/KVT49L/eng.vmadmin.20260902.181250:user/dev-keys");
+        p.put("ro.product.name", "wp_daudioplus_gl3hev_kr");
+        p.put("ro.build.version.incremental", "eng.vmadmin.20260902.181250");
         p.put("ro.build.version.release", "4.4.2");
-        p.put("ro.hardware", "tcc897x");
+        p.put("ro.hardware", "tcc803x");
+        p.put("ro.build.product", "GL3HEV.KOR.0000.V039.001.260902");
         return p;
     }
     final JSONObject observation = new JSONObject();

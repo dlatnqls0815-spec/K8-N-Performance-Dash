@@ -1,34 +1,91 @@
 package com.grandeur5w.performance;
 
-/** Own passive ESP12 decoder. Public reference units; physical calibration and flag polarity pending. */
+/**
+ * Pure K8 GL3HEV Gen3 CAN-FD chassis decoder combining YRS_01_10ms_2 (IMU G-force)
+ * and ESC_01_10ms_3 (brake pressure bar).
+ */
 public final class Esp12Candidate {
-    public static final int FUNCTION=0x30,LENGTH=8;
-    public static final double STANDARD_GRAVITY=9.80665d;
-    public final int longitudinalRaw,lateralRaw,pressureRaw;
-    public final int longitudinalStatus,longitudinalDiag,lateralStatus,lateralDiag,pressureStatus,pressureDiag;
-    public final int lastByteLow,lastByteHigh;
-    public final double longitudinalMps2,lateralMps2,longitudinalG,lateralG,pressureBar;
-    public final boolean longitudinalBoundary,lateralBoundary,pressureBoundary;
-    public final boolean physicalCalibrationVerified=false,flagPolarityVerified=false;
-    private Esp12Candidate(byte[] p){
-        lateralRaw=(p[0]&255)|((p[1]&7)<<8);
-        longitudinalRaw=((p[1]&255)>>>5)|((p[2]&255)<<3);
-        pressureRaw=((p[4]&63)<<6)|(((p[3]&255)>>>2)&63);
-        lateralStatus=(p[1]>>>3)&1;lateralDiag=(p[1]>>>4)&1;
-        longitudinalStatus=p[3]&1;longitudinalDiag=(p[3]>>>1)&1;
-        pressureStatus=(p[4]>>>6)&1;pressureDiag=(p[4]>>>7)&1;
-        lastByteLow=p[7]&15;lastByteHigh=(p[7]>>>4)&15;
-        // No fitted scale, offset subtraction, gravity removal, or sign reversal.
-        longitudinalMps2=(longitudinalRaw-1023)*.01d;lateralMps2=(lateralRaw-1023)*.01d;
-        longitudinalG=longitudinalMps2/STANDARD_GRAVITY;lateralG=lateralMps2/STANDARD_GRAVITY;
-        pressureBar=pressureRaw*.1d;
-        longitudinalBoundary=longitudinalRaw==0||longitudinalRaw==2047;
-        lateralBoundary=lateralRaw==0||lateralRaw==2047;pressureBoundary=pressureRaw==4095;
+    public static final int IMU_FUNCTION = 0x0102;   // YRS_01_10ms_2 (canId 0x04c)
+    public static final int BRAKE_FUNCTION = 0x007d; // ESC_01_10ms_3 (canId 0x063)
+    public static final int LENGTH = 8;
+    public static final double STANDARD_GRAVITY = 9.80665d;
+    private static final double IMU_SCALE = 0.000127465d;
+    private static final double IMU_OFFSET = -4.17677312d;
+
+    public final int longitudinalRaw, lateralRaw, pressureRaw;
+    public final int longitudinalStatus, longitudinalDiag, lateralStatus, lateralDiag, pressureStatus, pressureDiag;
+    public final int lastByteLow, lastByteHigh;
+    public final double longitudinalMps2, lateralMps2, longitudinalG, lateralG, pressureBar;
+    public final boolean longitudinalBoundary, lateralBoundary, pressureBoundary;
+    public final boolean hasImu, hasPressure;
+    public final boolean physicalCalibrationVerified = false, flagPolarityVerified = false;
+
+    private Esp12Candidate(int lonRaw, int latRaw, int presRaw,
+                           double lonG, double latG, double presBar,
+                           boolean lonBoundary, boolean latBoundary, boolean presBoundary,
+                           boolean hasImu, boolean hasPressure) {
+        this.longitudinalRaw = lonRaw;
+        this.lateralRaw = latRaw;
+        this.pressureRaw = presRaw;
+        this.longitudinalStatus = 0;
+        this.longitudinalDiag = 0;
+        this.lateralStatus = 0;
+        this.lateralDiag = 0;
+        this.pressureStatus = 0;
+        this.pressureDiag = 0;
+        this.lastByteLow = 0;
+        this.lastByteHigh = 0;
+        this.longitudinalG = lonG;
+        this.lateralG = latG;
+        this.longitudinalMps2 = lonG * STANDARD_GRAVITY;
+        this.lateralMps2 = latG * STANDARD_GRAVITY;
+        this.pressureBar = presBar;
+        this.longitudinalBoundary = lonBoundary;
+        this.lateralBoundary = latBoundary;
+        this.pressureBoundary = presBoundary;
+        this.hasImu = hasImu;
+        this.hasPressure = hasPressure;
     }
-    public int longitudinalFlags(){return longitudinalStatus|(longitudinalDiag<<1);}
-    public int lateralFlags(){return lateralStatus|(lateralDiag<<1);}
-    public int pressureFlags(){return pressureStatus|(pressureDiag<<1);}
-    public static Esp12Candidate decode(int function,byte[] payload){
-        return function==FUNCTION&&payload!=null&&payload.length==LENGTH?new Esp12Candidate(payload):null;
+
+    public int longitudinalFlags() { return hasImu ? (longitudinalStatus | (longitudinalDiag << 1)) : -1; }
+    public int lateralFlags() { return hasImu ? (lateralStatus | (lateralDiag << 1)) : -1; }
+    public int pressureFlags() { return hasPressure ? (pressureStatus | (pressureDiag << 1)) : -1; }
+
+    public static Esp12Candidate decodeImu(int function, byte[] p) {
+        if (function != IMU_FUNCTION || p == null || p.length != LENGTH) return null;
+        int latRaw = ((p[3] & 255) << 8) | (p[2] & 255);
+        int lonRaw = ((p[5] & 255) << 8) | (p[4] & 255);
+        double latG = latRaw * IMU_SCALE + IMU_OFFSET;
+        double lonG = lonRaw * IMU_SCALE + IMU_OFFSET;
+        boolean latBound = latRaw == 0 || latRaw == 0xffff || Math.abs(latG) > 2.5d;
+        boolean lonBound = lonRaw == 0 || lonRaw == 0xffff || Math.abs(lonG) > 2.5d;
+        return new Esp12Candidate(lonRaw, latRaw, -1, lonG, latG, 0.0,
+                lonBound, latBound, true, true, false);
+    }
+
+    public static Esp12Candidate decodeBrake(int function, byte[] p) {
+        if (function != BRAKE_FUNCTION || p == null || p.length != LENGTH) return null;
+        int presRaw = ((p[1] & 0x03) << 8) | (p[0] & 255);
+        boolean presBound = presRaw == 0x3ff;
+        double presBar = presRaw * 0.1d;
+        return new Esp12Candidate(-1, -1, presRaw, 0.0, 0.0, presBar,
+                true, true, presBound, false, true);
+    }
+
+    public static Esp12Candidate decode(int function, byte[] payload) {
+        if (function == IMU_FUNCTION) return decodeImu(function, payload);
+        if (function == BRAKE_FUNCTION) return decodeBrake(function, payload);
+        return null;
+    }
+
+    public static Esp12Candidate combine(Esp12Candidate imu, Esp12Candidate brake) {
+        if (imu == null && brake == null) return null;
+        if (imu != null && brake == null) return imu;
+        if (imu == null) return brake;
+        return new Esp12Candidate(
+                imu.longitudinalRaw, imu.lateralRaw, brake.pressureRaw,
+                imu.longitudinalG, imu.lateralG, brake.pressureBar,
+                imu.longitudinalBoundary, imu.lateralBoundary, brake.pressureBoundary,
+                imu.hasImu, brake.hasPressure);
     }
 }

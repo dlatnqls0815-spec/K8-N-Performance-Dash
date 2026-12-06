@@ -121,7 +121,7 @@ public final class PerformanceActivity extends Activity {
         new PanelDialogs(this).setTitle("N 퍼포먼스 대시 설정")
             .setItems(new String[]{"테마 · "+ThemePalette.load(this).name,"다시 연결","연결 정보","브레이크 100% 기준","SPORT 자동 표시: "+(AutoSportService.enabled(this)?"켜짐":"꺼짐"),"진단 로그 내보내기","앱 닫기"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
                 if(which==0)themePicker();else if(which==1)begin();else if(which==2){LiveModel.Snapshot s=client==null?null:client.model.snapshot(SystemClock.elapsedRealtimeNanos());
-                    new PanelDialogs(PerformanceActivity.this).setTitle("연결 정보").setMessage((s==null?"연결 대기":s.status)+"\nV039 · 3.0 LPI\n초기 표시: COMFORT · 실제 모드 수신 후 갱신\n자동 모드: ECO·COMFORT D1~D6 / SPORT S1~S6\n수동 모드: 수신한 1~6단\n냉각수: 별도 수신 경로와 값 대조 확인\n변속기·엔진오일: 단위·유효성 추가 확인 중\n공통 상단: 배터리 전압\n타이어 공기압\n타이어 네 바퀴 위치 사용자 실차 확인 완료\n스티어링 휠: 주행 모드 연동 표시\nRPM 게이지 상한: 6,500\n변속 표시: 4,500 주의 / 6,000 빨강 / 6,200 점멸\nTHROTTLE: 가속페달 조작량\n조향각\n조향 표시: 왼쪽− / 오른쪽+, 영점 보정 없음\n종·횡G·브레이크 압력 참고값\n차량 그림 후미등: 압력 1 bar 이상 연동 표시\n공개규격 환산·검증 중, 경사 성분·영점 보정 없음\nSPORT 자동 표시: "+(AutoSportService.enabled(PerformanceActivity.this)?"켜짐":"꺼짐")+"\n"+AutoSportService.status()+"\n앱 버전: 1.0.36").setPositiveButton("확인",null).show();}
+                    new PanelDialogs(PerformanceActivity.this).setTitle("연결 정보").setMessage((s==null?"연결 대기":s.status)+"\nK8 GL3HEV · 1.6T HYBRID (V039 Gen3 CAN-FD)\n주행 모드: ECO · SPORT · MY DRIVE · SMART\n개별 모드 연동: ENGINE · 스티어링 휠 · 서스펜션\nECO/일반/스마트: 실측 엔진 RPM 표시 (EV 주행 시 RPM 옆 EV 배지)\nSPORT / MY DRIVE(엔진 SPORT): 6단 속도·단수 기반 가상 RPM 표시\n자동 기어: 6단 비율 계산 기반 D1~D6 / S1~S6\n냉각수: EMS_08 CAN-FD 실측\nTHROTTLE: EMS_07 10비트 가속페달 (0~100%)\n조향각: SAS_01 CAN-FD 실측\n종·횡G / 브레이크 압력: YRS_01 / ESC_01 CAN-FD\nN 액티브 사운드 연동: 6단 가상 RPM 연속 연동\nSPORT 자동 표시: "+(AutoSportService.enabled(PerformanceActivity.this)?"켜짐":"꺼짐")+"\n"+AutoSportService.status()+"\n앱 버전: 1.1.0-k8hev").setPositiveButton("확인",null).show();}
                 else if(which==3)brakeReferenceDialog();
                 else if(which==4){AutoSportService.setEnabled(PerformanceActivity.this,!AutoSportService.enabled(PerformanceActivity.this));AutoSportService.ui(PerformanceActivity.this,true);}
                 else if(which==5){if(ModeTrace.busy()||ThrottleTrace.busy()){new PanelDialogs(PerformanceActivity.this).setMessage("추적 종료 후 내보내세요. 종료 시 추적 로그는 자동 복사됩니다.").setPositiveButton("확인",null).show();}else{exportPending=true;waitingLease=false;if(client!=null)client.stop();}}
@@ -168,7 +168,7 @@ public final class PerformanceActivity extends Activity {
         boolean replied="reply".equals(reason)||"late_reply".equals(reason);String state=reason;Object accepted=JSONObject.NULL,jsMs=JSONObject.NULL,frameDelay=JSONObject.NULL,frameId=JSONObject.NULL,modeLabel=JSONObject.NULL,modeEvent=JSONObject.NULL,modeReplyAge=JSONObject.NULL;
         if(replied)try{JSONArray value=new JSONArray(reply);accepted=value.getBoolean(0);double ms=value.getDouble(1);if(!Double.isNaN(ms)&&!Double.isInfinite(ms)&&ms>=0)jsMs=ms;else state="invalid_reply";
             JSONObject probe=value.optJSONObject(2);if(probe!=null){double delay=probe.optDouble("callback_delay_ms",-1);long id=probe.optLong("id",-1);if(!Double.isNaN(delay)&&!Double.isInfinite(delay)&&delay>=0&&id>=0){frameDelay=delay;frameId=id;}
-                String label=probe.optString("mode","");if("ECO".equals(label)||"COMFORT".equals(label)||"SPORT".equals(label))modeLabel=label;
+                String label=probe.optString("mode","");if("ECO".equals(label)||"NORMAL".equals(label)||"COMFORT".equals(label)||"SPORT".equals(label)||"SMART".equals(label)||"MY DRIVE".equals(label))modeLabel=label;
                 double event=probe.optDouble("mode_event_elapsed_ms",-1);if(!Double.isNaN(event)&&!Double.isInfinite(event)&&event>=0){modeEvent=event;double age=arrived/1000000.0-event;if(age>=0)modeReplyAge=age;}}
         }catch(Exception error){state="invalid_reply";}
         if("late_reply".equals(reason))state="late_reply";
@@ -224,9 +224,9 @@ public final class PerformanceActivity extends Activity {
         if(loaded&&screen!=null){
             requestUsePage=false; // Exactly one page; no additional JS call is needed.
             long ticket=bridge.generationToken(),capturedNs=SystemClock.elapsedRealtimeNanos(),wall=System.currentTimeMillis();
-            LiveModel.Snapshot snapshot=client==null?new LiveModel().snapshot(capturedNs):client.model.snapshot(capturedNs);
-            long snapshotEnd=sample==null?0:SystemClock.elapsedRealtimeNanos();
             UiPayload.ModeState mode=client==null?null:client.uiMode();
+            LiveModel.Snapshot snapshot=client==null?new LiveModel().snapshot(capturedNs,false):client.model.snapshot(capturedNs,mode!=null&&mode.engineSport());
+            long snapshotEnd=sample==null?0:SystemClock.elapsedRealtimeNanos();
             long packEnd=sample==null?0:SystemClock.elapsedRealtimeNanos();String payload=payloadEncoder.encode(snapshot,brakeReferenceBar,mode,epoch,wall);
             if(sample!=null){long encoded=SystemClock.elapsedRealtimeNanos();sample.snapshotNs=snapshotEnd-capturedNs;sample.packNs=packEnd-snapshotEnd;sample.serializeNs=encoded-packEnd;sample.payloadChars=payload.length();sample.windowFocus=hasWindowFocus();}
             bridge.offer(ticket,epoch,capturedNs,payload);dispatched=dispatchBridge(sample);if(!dispatched)bridgeBusyTicks++;

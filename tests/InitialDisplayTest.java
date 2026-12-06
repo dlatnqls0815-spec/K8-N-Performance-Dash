@@ -5,6 +5,6 @@ public class InitialDisplayTest {
  d=new InitialDisplayMode();ck(d.observe(false,-1));ck(d.observe(true,-1));ck(!d.observe(false,-1));ck(!d.observe(true,-1));
  d=new InitialDisplayMode();ck(!d.observe(true,0));d=new InitialDisplayMode();ck(!d.observe(false,0));
  AutoModeFeed.clear();AutoSportPolicy p=new AutoSportPolicy();p.enabled(true);p.contact(0);p.reverse(false,0);d=new InitialDisplayMode();for(int i=0;i<100;i++)ck(d.observe(true,-1));ck(!AutoModeFeed.hasSignal());ck(AutoModeFeed.read(1000000000L).raw==-1);ck(p.reserve(1000000000L)==0);
- p.mode(1,1,1000000000L,false);ck(p.reserve(1000000000L)!=0);ck(!d.observe(true,1000000000L));
+ p.generation(1);p.mode(1,2,1000000000L,false);ck(p.reserve(1000000000L)==0);p.mode(1,3,1000000001L,false);ck(p.reserve(1000000001L)!=0);ck(!d.observe(true,1000000001L));
  System.out.println("INITIAL_DISPLAY_POLICY_CHECKS="+n);}
 }

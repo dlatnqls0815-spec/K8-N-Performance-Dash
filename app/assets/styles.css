@@ -13,17 +13,29 @@
 
 .headerVoltageBox{fill:#132631;stroke:#304d5c;stroke-width:1}.headerBatteryIcon{fill:none;stroke:#8ba6b7;stroke-width:1.5}.headerBatteryBolt{fill:#a5d9ed;stroke:none}.headerVoltage{fill:#eaf3f8;font-size:22px;font-weight:500}.headerVoltageUnit{fill:#8ba6b7;font-size:18px}
 
-.useRpm{font-size:78px}.useArc{stroke-width:12}.useGear{font-size:120px}.useSpeed{font-size:126px}.useLabel{fill:#95afbf;font-size:20px}.useMuted{fill:#8ba6b7;font-size:18px}.useMini{fill:#8ba6b7;font-size:15px}.useTemperature{font-size:32px}.useGValue{font-size:34px}.usePedal{font-size:42px}.useUnit{fill:#8ba6b7;font-size:21px}.useSteering{font-size:36px}.useBrake{font-size:36px}.usePressure{font-size:35px}.useWheel{fill:none;stroke:#a5d9ed;stroke-width:4;stroke-linecap:round}.useReference{fill:#a5d9ed;font-size:15px;pointer-events:none}
+.useRpm{font-size:78px}.useArc{stroke-width:12}.useGear{font-size:120px}.useSpeed{font-size:126px}.useLabel{fill:#95afbf;font-size:20px}.useMuted{fill:#8ba6b7;font-size:18px}.useMini{fill:#8ba6b7;font-size:15px}.useTemperature{font-size:29px}.useGValue{font-size:34px}.usePedal{font-size:42px}.useUnit{fill:#8ba6b7;font-size:21px}.useSteering{font-size:36px}.useBrake{font-size:36px}.usePressure{font-size:35px}.useWheel{fill:none;stroke:#a5d9ed;stroke-width:4;stroke-linecap:round}.useReference{fill:#a5d9ed;font-size:15px;pointer-events:none}
 
 .compactGValue{font-size:30px}.guideSteering{font-size:28px}.guideBand{fill:#a5d9ed;fill-opacity:.07;stroke:none}.guideRail{fill:none;stroke:#a5d9ed;stroke-width:3;stroke-linecap:round}.guideCross{fill:none;stroke:#719bae;stroke-width:1.5;stroke-dasharray:4 4}.useGVector{stroke:#96d1e8;stroke-width:2;stroke-linecap:round}
 
-.menuHit{fill:#192e3b;stroke:#56798c;stroke-width:1}.menuMarks{fill:#abc4d4;font-size:22px;letter-spacing:5px;pointer-events:none}#menuButton{cursor:pointer}#menuButton:focus .menuHit{stroke:#a5d9ed;stroke-width:2}#pageViewport{-webkit-user-select:none;user-select:none;outline:none}.inputBarBase{fill:#263a47}.inputBar{fill:#a5d9ed}.pedalLive,.brakeLive{font-size:46px}.liveGValue{font-size:36px}.modeSport{fill:#ff6068}.modeEco{fill:#68d98c}.modeComfort{fill:#6bb8ff}
+.menuHit{fill:#192e3b;stroke:#56798c;stroke-width:1}.menuMarks{fill:#abc4d4;font-size:22px;letter-spacing:5px;pointer-events:none}#menuButton{cursor:pointer}#menuButton:focus .menuHit{stroke:#a5d9ed;stroke-width:2}#pageViewport{-webkit-user-select:none;user-select:none;outline:none}.inputBarBase{fill:#263a47}.inputBar{fill:#a5d9ed}.pedalLive,.brakeLive{font-size:46px}.liveGValue{font-size:36px}.modeSport{fill:#ff6068}.modeEco{fill:#68d98c}.modeComfort{fill:#6bb8ff}.modeSmart{fill:#e6b34d}.modeMyDrive{fill:#a5d9ed}
 
 .pageDots{pointer-events:none}.pageDot{fill:#3f5967}.pageDotCurrent{fill:#a5d9ed}
 
-.useSteeringMode{font-size:28px}
+.useSteeringMode{font-size:24px}
 
 .reading.useSteeringMode.muted{fill:#8ba6b7}
+
+.modeBadgeRect{fill:#101f29;stroke:#56798c;stroke-width:1.2}
+.modeBadgeRect.badgeSport{stroke:#ff6068}
+.modeBadgeRect.badgeEco{stroke:#68d98c}
+.modeBadgeRect.badgeComfort{stroke:#6bb8ff}
+.modeBadgeRect.badgeSmart{stroke:#e6b34d}
+.modeBadgeText{font-size:13px;font-weight:700;letter-spacing:.7px;fill:#eaf3f8}
+.modeBadgeText.modeSport{fill:#ff6068}.modeBadgeText.modeEco{fill:#68d98c}.modeBadgeText.modeComfort{fill:#6bb8ff}.modeBadgeText.modeSmart{fill:#e6b34d}
+.virtualBadgeRect{fill:#101f29;stroke:#a5d9ed;stroke-width:1.2}
+.virtualBadgeText{font-size:13px;font-weight:700;letter-spacing:.8px;fill:#a5d9ed}
+.evBadgeRect{fill:#0e3322;stroke:#39d97a;stroke-width:1.6}
+.evBadgeText{font-size:22px;font-weight:700;letter-spacing:1.2px;fill:#68f0a0}
 
 #backButton{cursor:pointer}.logoBackHit{fill:transparent;stroke:none}#backButton:focus .logoBackHit{stroke:#a5d9ed;stroke-width:2}.settingsGear{fill:#abc4d4;pointer-events:none}
 
