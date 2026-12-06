@@ -54,9 +54,12 @@
 
 ### 설치 순서 (N ASS 연동 사용 시)
 1. **먼저** [K8 N Active Sound Studio (`v0.12.0-k8`)](https://github.com/dlatnqls0815-spec/K8-N-Active-Sound-Studio/releases/tag/v0.12.0-k8)를 설치합니다.
-2. **그다음** 이 저장소의 [릴리스](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.0-k8)에서 `K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip`을 내려받아 설치합니다.
-   - **USB + NEMESIS Manager:** 주차 상태에서 USB에 ZIP을 넣어 NEMESIS Manager로 설치
-   - **ADB (`nemesis install`):**
+2. **그다음** 이 저장소의 [릴리스](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.0-k8)에서 용도에 맞는 파일을 내려받습니다:
+   - **USB 꽂아서 자동 설치 (추천):** **`K8-N-Performance-Dash-1.2.0-k8-USB-install.zip`**
+     - 압축을 **USB 최상위(루트)**에 그대로 풉니다 (`NEMESIS.data` + `packages/` 구조 생성). 주차 상태에서 차량에 USB를 꽂고 팝업에서 **예**를 누릅니다.
+     - *(구버전 위에 덮어쓸 때는 USB 최상위 `NEMESIS.data`의 `type=install`을 `type=update`로 변경)*
+   - **NEMESIS Manager에서 직접 선택 / ADB 설치:** **`K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip`**
+     - **주의: `-Nemesis.zip`은 압축을 풀지 말고 `.zip` 그대로** 사용하세요. (압축을 USB 최상위에 풀면 `Invalid package descriptor` 오류가 납니다.)
      ```sh
      adb push K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip /data/local/tmp/
      adb shell nemesis install --update /data/local/tmp/K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip
