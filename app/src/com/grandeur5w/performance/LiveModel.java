@@ -262,6 +262,14 @@ public final class LiveModel {
         pressureAt = at;
     }
 
+    /** K8 TPMS_01 candidate: only a plausible set of four pressures is shown (see TpmsCandidate). */
+    public synchronized void pressureCandidate(TpmsCandidate c, long at) {
+        if (stopped || c == null) return;
+        System.arraycopy(c.slots, 0, pressureRaw, 0, 4);
+        pressureStatus = c.plausible ? 1 : 0;
+        pressureAt = at;
+    }
+
     public synchronized void chassisImu(Esp12Candidate c, long at) {
         if (stopped || c == null) return;
         chassisImu = c;

@@ -68,7 +68,11 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
     boolean startThrottleTrace() { synchronized (canGate) { return throttleReady() && ThrottleTrace.start(context, this); } }
     private static JSONObject obj() { return new JSONObject(); }
     private static void put(JSONObject j, String k, Object v) { try { j.put(k, v == null ? JSONObject.NULL : v); } catch (Exception ignored) { } }
-    private void record(String type, JSONObject data) { if (log != null) log.event(type, data); }
+    private void record(String type, JSONObject data) {
+        DiagRing.shared().add(LogSaver.stamp() + " " + type + " " + (data == null ? "{}" : data.toString()));
+        if (log != null) log.event(type, data);
+    }
+    private String lastModeKey = "", lastFeedKey = "";
 
     public void event(String type, JSONObject data) {
         if ("endpoint_dead".equals(type) || "binder_died".equals(type)) { stop(); return; }
@@ -148,8 +152,25 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
     private void pollDirectDriveMode(long at) {
         if (system == null || system.binder == null || !active.get()) return;
         AutoModeFeed.Observation obs = AutoModeFeed.read(at);
+        String feedKey = "healthy=" + obs.healthy + " valid=" + obs.valid + " raw=" + obs.raw + " gen=" + obs.generation
+                + " fb(eng/susp/steer)=" + obs.fbEngine + "/" + obs.fbSuspension + "/" + obs.fbSteering;
+        if (!feedKey.equals(lastFeedKey)) {
+            lastFeedKey = feedKey;
+            JSONObject info = obj();
+            put(info, "feed", feedKey);
+            put(info, "label", ModeLatch.mapDriveMode(obs.raw, 1));
+            record("drive_mode_feed", info);
+        }
         if (obs.healthy && obs.at >= 0) return; // AutoSportMonitor already owns live mode feed.
         InitialModeCache.Result cached = InitialModeCache.read(system.binder);
+        String key = cached.ok ? (cached.data == null ? "null" : cached.data.json(directGeneration).toString()) : "error " + cached.diagnostic.optString("error");
+        if (!key.equals(lastModeKey)) {
+            lastModeKey = key;
+            JSONObject info = obj();
+            put(info, "generation_tx34", directGeneration);
+            put(info, "cache", cached.diagnostic);
+            record("drive_mode_raw", info);
+        }
         if (cached.ok && cached.data != null) {
             DriveModeData d = cached.data;
             int fbEng = d.arrays != null && d.arrays.length > 1 && d.arrays[1] != null && d.arrays[1].length >= 3 ? (d.arrays[1][0] & 255) : -1;
@@ -167,7 +188,7 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
             Profile profile = new Profile();
             JSONObject framework = profile.verifyFramework();
             JSONObject start = obj();
-            put(start, "version", "1.2.0-k8");
+            put(start, "version", BuildInfo.VERSION);
             put(start, "uid", android.os.Process.myUid());
             put(start, "package", context.getPackageName());
             put(start, "build_matches", profile.matches);
@@ -201,7 +222,7 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
             registerTemperature();
             if (!active.get()) return;
             if (gearAllowed) {
-                gear = new VerifiedGearConsumer(model, profile.isGasoline());
+                gear = new VerifiedGearConsumer(model, profile.isGasoline(), RawCanCatalog.shared());
                 throttleProfileReady = true;
                 can = SharedCanStream.subscribe("dashboard", new SharedCanStream.Sink() {
                     public void frame(long connection, HscanFrameDecoder.Frame f) {
@@ -331,6 +352,7 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
                     put(p, "pedal_records", gear.pedalRecords);
                     put(p, "steering_records", gear.steeringRecords);
                     put(p, "esp12_records", gear.esp12Records);
+                    put(p, "tpms_records", gear.tpmsRecords);
                     put(p, "callback_drops", callbackDrops.get());
                     record("end", p);
                 }
@@ -420,6 +442,14 @@ final class LiveClient implements Runnable, BinderAccess.Sink {
         put(j, "status", s.status);
         put(j, "complete", s.complete);
         put(j, "streamLive", s.streamLive);
+        put(j, "pressureFL", s.pressures[0]); put(j, "pressureFR", s.pressures[1]);
+        put(j, "pressureRL", s.pressures[2]); put(j, "pressureRR", s.pressures[3]);
+        put(j, "pressureRaw", s.pressureRaw[0] + "," + s.pressureRaw[1] + "," + s.pressureRaw[2] + "," + s.pressureRaw[3]);
+        put(j, "pressureStatus", s.pressureStatus);
+        put(j, "pressureAgeMs", s.pressureAgeMs);
+        put(j, "tireUnitRaw", s.tireUnit);
+        put(j, "thermalRaw", s.thermalRaw[0] + "," + s.thermalRaw[1] + "," + s.thermalRaw[2]);
+        put(j, "gearCalc", s.calculatedGear);
         return j;
     }
 }

@@ -34,8 +34,23 @@ public final class VerifiedGearConsumer implements HscanFrameDecoder.Sink {
     public VerifiedGearConsumer(LiveModel value) { this(value, false); }
 
     public VerifiedGearConsumer(LiveModel value, boolean iceMode) {
+        this(value, iceMode, null);
+    }
+
+    /** catalog may be null (tests); when set, every forwarded record is kept for the saved log. */
+    public VerifiedGearConsumer(LiveModel value, boolean iceMode, RawCanCatalog catalog) {
         this.model = value;
         this.iceMode = iceMode;
+        this.catalog = catalog;
+        if (catalog != null) catalog.configure(iceMode);
+    }
+
+    private final RawCanCatalog catalog;
+    public long tpmsRecords;
+
+    private void tpms(HscanFrameDecoder.Record r, long at) {
+        TpmsCandidate c = TpmsCandidate.decode(r.micomFunction, iceMode, r.payloadBytes());
+        if (c != null) { model.pressureCandidate(c, at); tpmsRecords++; }
     }
 
     public static double decodeCanSpeedKmh(byte[] p) {
@@ -75,12 +90,15 @@ public final class VerifiedGearConsumer implements HscanFrameDecoder.Sink {
     }
 
     public void onFrame(HscanFrameDecoder.Frame f) {
-        if (f.sender != 0x0b || f.receiver != 0x8e || f.type != 1 || f.function != 0x8bc7
-                || !f.canFdHypothesis || !f.completeBatch) return;
+        boolean matching = f.sender == 0x0b && f.receiver == 0x8e && f.type == 1 && f.function == 0x8bc7
+                && f.canFdHypothesis && f.completeBatch;
+        if (catalog != null) catalog.frame(f, matching);
+        if (!matching) return;
         long at = f.completedArrivalNs;
         model.stream(at);
         matchingFrames++;
         for (HscanFrameDecoder.Record r : f.records) {
+            if (catalog != null) catalog.record(r.micomFunction, r.payloadBytes(), at);
             if (r.length != 8) continue;
             if (iceMode) {
                 handleIceRecord(r, at);
@@ -134,6 +152,7 @@ public final class VerifiedGearConsumer implements HscanFrameDecoder.Sink {
                 if (imu != null) { model.chassisImu(imu, at); esp12Records++; }
                 break;
             }
+            case TpmsCandidate.HEV_FUNCTION: tpms(r, at); break;
             default: break;
         }
     }
@@ -184,6 +203,7 @@ public final class VerifiedGearConsumer implements HscanFrameDecoder.Sink {
                 if (imu != null) { model.chassisImu(imu, at); esp12Records++; }
                 break;
             }
+            case TpmsCandidate.ICE_FUNCTION: tpms(r, at); break;
             default: break;
         }
     }

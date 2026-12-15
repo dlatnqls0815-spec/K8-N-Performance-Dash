@@ -69,3 +69,4 @@
 .soundToggleText{fill:#abc4d4;font-size:14px;font-weight:600;pointer-events:none}
 .soundOn .soundToggleTrack{fill:#a5d9ed;stroke:#a5d9ed}.soundOn .soundToggleText{fill:#14232d}
 #soundPowerButton:focus .soundToggleHit{stroke:#a5d9ed;stroke-width:2}
+#logButton{cursor:pointer}.logButtonText{font-size:20px;letter-spacing:1px;pointer-events:none}#logButton:focus .headerVoltageBox{stroke:#a5d9ed;stroke-width:2}

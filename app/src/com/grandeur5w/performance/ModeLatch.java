@@ -17,9 +17,9 @@ final class ModeLatch {
     }
 
     synchronized void generationLevel(int gen) {
-        supported = gen >= 0;
-        generation = gen >= 0 ? gen : 1;
-        if (!supported) clear();
+        // K8 only: the drive mode coding does not depend on the CAN DB generation value (see accept()).
+        supported = true;
+        generation = gen >= 1 ? gen : 1;
     }
 
     synchronized void accept(int valid, int raw, long at) {
@@ -31,8 +31,10 @@ final class ModeLatch {
         lastInputAt = at;
         if (valid == 0) { clear(); return; }
         if (raw == 15) return;
-        int g = gen >= 0 ? gen : generation;
-        String mapped = mapDriveMode(raw, g);
+        // K8 Gen5W always reports the newer coding (1 NORMAL/COMFORT, 2 ECO, 3 SPORT, 6 MY DRIVE or SMART slot),
+        // seen on the car by the My Drive Auto module, whatever getCANDBGeneration (tx 34) returns.
+        // Mapping raw 6 with the legacy table gave null, which blanked the engine/steering/suspension cards.
+        String mapped = mapDriveMode(raw, 1);
         label = mapped;
         eventAt = mapped == null ? -1 : at;
         if (mapped == null) {

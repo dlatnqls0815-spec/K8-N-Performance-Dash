@@ -217,6 +217,8 @@
   function goBack(){root.location.href='nperf://back';}
   el('backButton').addEventListener('click',goBack,false);
   el('backButton').addEventListener('keydown',function(e){if(e.keyCode===13||e.keyCode===32){e.preventDefault();goBack();}},false);
+  function saveLog(){root.location.href='nperf://save-log';}
+  if(el('logButton')){el('logButton').addEventListener('click',saveLog,false);el('logButton').addEventListener('keydown',function(e){if(e.keyCode===13||e.keyCode===32){e.preventDefault();saveLog();}},false);}
   el('menuButton').addEventListener('click',openMenu,false);
   el('menuButton').addEventListener('keydown',function(e){if(e.keyCode===13||e.keyCode===32){e.preventDefault();openMenu();}},false);
   root.GrandeurLive={

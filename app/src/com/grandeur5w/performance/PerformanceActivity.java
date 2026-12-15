@@ -38,7 +38,7 @@ public final class PerformanceActivity extends Activity {
         screen.getSettings().setAllowFileAccessFromFileURLs(false);screen.getSettings().setAllowUniversalAccessFromFileURLs(false);
         screen.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);screen.getSettings().setSupportMultipleWindows(false);
         screen.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){if(visible){if("nperf://settings".equals(url)||"nperf://settings/".equals(url))settings();else if("nperf://back".equals(url)||"nperf://back/".equals(url))onBackPressed();else if("nperf://sound-power".equals(url)||"nperf://sound-power/".equals(url)){if(soundLink!=null)soundLink.toggle();}else if("nperf://sound-settings".equals(url)||"nperf://sound-settings/".equals(url)){if(soundLink!=null)soundLink.openStudio();}else if("nperf://brake-reference".equals(url)||"nperf://brake-reference/".equals(url))brakeReferenceDialog();}return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){if(visible){if("nperf://settings".equals(url)||"nperf://settings/".equals(url))settings();else if("nperf://back".equals(url)||"nperf://back/".equals(url))onBackPressed();else if("nperf://sound-power".equals(url)||"nperf://sound-power/".equals(url)){if(soundLink!=null)soundLink.toggle();}else if("nperf://sound-settings".equals(url)||"nperf://sound-settings/".equals(url)){if(soundLink!=null)soundLink.openStudio();}else if("nperf://brake-reference".equals(url)||"nperf://brake-reference/".equals(url))brakeReferenceDialog();else if("nperf://save-log".equals(url)||"nperf://save-log/".equals(url))saveLog();}return true;}
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){loaded=false;bridge.suspend();stopUiPerformance();if(screen!=null)screen.setVisibility(View.INVISIBLE);}
             @Override public void onPageFinished(WebView view,String url){if(destroyed||loaded||!dashboardUrl.equals(url))return;loaded=true;applySelectedTheme();if(soundLink!=null)soundLink.refresh();epoch++;bridge.documentReady(++documentIdentity,epoch);if(visible)resetUiPerformance();}
         });
@@ -66,7 +66,7 @@ public final class PerformanceActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);UiForeground.focus(this,hasFocus);if(hasFocus)enterFullscreen();uiDiagnostic(hasFocus?"ui_focused":"ui_focus_lost");}
     private void uiDiagnostic(final String type){
         final JSONObject data=new JSONObject();try{Intent intent=getIntent();String request=intent==null?null:intent.getStringExtra(AutoSportService.REQUEST);
-            data.put("pid",ModeTrace.pid());data.put("observed_ns",SystemClock.elapsedRealtimeNanos());data.put("UI_visible",visible);data.put("ui_session",uiSession);data.put("version","1.0.36");
+            data.put("pid",ModeTrace.pid());data.put("observed_ns",SystemClock.elapsedRealtimeNanos());data.put("UI_visible",visible);data.put("ui_session",uiSession);data.put("version",BuildInfo.VERSION);
             if(viewport!=null){data.put("viewport_x",viewportOrigin[0]);data.put("viewport_y",viewportOrigin[1]);data.put("viewport_width",viewport.getWidth());data.put("viewport_height",viewport.getHeight());
                 data.put("visible_frame_left",visibleFrame.left);data.put("visible_frame_top",visibleFrame.top);data.put("visible_frame_right",visibleFrame.right);data.put("visible_frame_bottom",visibleFrame.bottom);
                 if(screen!=null&&screen.getLayoutParams() instanceof FrameLayout.LayoutParams){FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)screen.getLayoutParams();data.put("content_left_margin",p.leftMargin);data.put("content_top_margin",p.topMargin);data.put("content_right_margin",p.rightMargin);data.put("content_bottom_margin",p.bottomMargin);}}
@@ -117,15 +117,33 @@ public final class PerformanceActivity extends Activity {
         ThemePalette t=ThemePalette.load(this);if(screen!=null){screen.setBackgroundColor(t.background);if(loaded)screen.evaluateJavascript("window.NTheme&&window.NTheme.apply("+JSONObject.quote(t.id)+");",null);}if(viewport!=null)viewport.setBackgroundColor(t.background);
     }
     private void themePicker(){ThemePicker.show(this,new Runnable(){public void run(){applySelectedTheme();settings();}});}
+    private boolean savingLog;
+    /** 로그 저장: dashboard samples + raw CAN-FD records to USB (or internal storage), without stopping the reader. */
+    private void saveLog(){
+        if(savingLog)return;savingLog=true;
+        android.widget.Toast.makeText(this,"로그 저장 중…",android.widget.Toast.LENGTH_SHORT).show();
+        final LiveClient owner=client;final Double reference=brakeReferenceBar;
+        new Thread(new Runnable(){public void run(){
+            String message;
+            try{
+                JSONObject current=null;String status=null;
+                if(owner!=null){LiveModel.Snapshot s=owner.model.snapshot(SystemClock.elapsedRealtimeNanos());current=owner.displayLive(s,reference);status=s.status;}
+                LogSaver.Result r=LogSaver.save(PerformanceActivity.this,current,status);
+                message=(r.usb?"USB에 저장했습니다\n":"USB를 못 찾아 내부 저장소에 저장했습니다\n")+r.file.getAbsolutePath()+"\n"+(r.bytes/1024)+" KB · CAN 기록 "+RawCanCatalog.shared().functions()+"종";
+            }catch(Exception e){message="로그 저장 실패\n"+e.getClass().getSimpleName()+(e.getMessage()==null?"":": "+e.getMessage());}
+            final String result=message;
+            main.post(new Runnable(){public void run(){savingLog=false;if(destroyed)return;new PanelDialogs(PerformanceActivity.this).setTitle("로그 저장").setMessage(result).setPositiveButton("확인",null).show();}});
+        }},"performance-log-save").start();
+    }
     private void settings(){
         new PanelDialogs(this).setTitle("N 퍼포먼스 대시 설정")
-            .setItems(new String[]{"테마 · "+ThemePalette.load(this).name,"다시 연결","연결 정보","브레이크 100% 기준","SPORT 자동 표시: "+(AutoSportService.enabled(this)?"켜짐":"꺼짐"),"진단 로그 내보내기","앱 닫기"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
-                if(which==0)themePicker();else if(which==1)begin();else if(which==2){LiveModel.Snapshot s=client==null?null:client.model.snapshot(SystemClock.elapsedRealtimeNanos());
+            .setItems(new String[]{"테마 · "+ThemePalette.load(this).name,"다시 연결","연결 정보","브레이크 100% 기준","SPORT 자동 표시: "+(AutoSportService.enabled(this)?"켜짐":"꺼짐"),"진단 로그 내보내기","앱 닫기","로그 저장 (USB)"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
+                if(which==7)saveLog();else if(which==0)themePicker();else if(which==1)begin();else if(which==2){LiveModel.Snapshot s=client==null?null:client.model.snapshot(SystemClock.elapsedRealtimeNanos());
                     boolean isIce=s!=null&&s.iceMode;
                     String detail=isIce
                         ? "K8 GL3 · GASOLINE / LPi 8AT (Gen3 CAN-FD)\n주행 모드: ECO · NORMAL · SPORT · MY DRIVE · SMART\n개별 모드 연동: ENGINE · 스티어링 휠 · 서스펜션\nRPM: EMS_01 CAN-FD 실측 엔진 RPM 직접 연동\n자동 기어: 8단(A8LF1/A8MF1) 실측 RPM·속도 기반 D1~D8 / S1~S8\n냉각수·THROTTLE: EMS_02 CAN-FD 실측 (10비트 0~100%)\n조향각 / 종·횡G / 브레이크: SAS_01 / YRS_01 / ESC_01 CAN-FD\nN 액티브 사운드 연동: 실측 엔진 RPM + 8단 직접 연동"
                         : "K8 GL3HEV · 1.6T HYBRID 6AT (V039 Gen3 CAN-FD)\n주행 모드: ECO · SPORT · MY DRIVE · SMART\n개별 모드 연동: ENGINE · 스티어링 휠 · 서스펜션\nECO/일반/스마트: 실측 엔진 RPM 표시 (EV 주행 시 RPM 옆 EV 배지)\nSPORT / MY DRIVE(엔진 SPORT): 6단 속도·단수 기반 가상 RPM 표시\n자동 기어: 6단 비율 계산 기반 D1~D6 / S1~S6\n냉각수: EMS_08 CAN-FD 실측\nTHROTTLE: EMS_07 10비트 가속페달 (0~100%)\n조향각: SAS_01 CAN-FD 실측\n종·횡G / 브레이크 압력: YRS_01 / ESC_01 CAN-FD\nN 액티브 사운드 연동: 6단 가상 RPM 연속 연동";
-                    new PanelDialogs(PerformanceActivity.this).setTitle("연결 정보").setMessage((s==null?"연결 대기":s.status)+"\n"+detail+"\nSPORT 자동 표시: "+(AutoSportService.enabled(PerformanceActivity.this)?"켜짐":"꺼짐")+"\n"+AutoSportService.status()+"\n앱 버전: 1.2.0-k8").setPositiveButton("확인",null).show();}
+                    new PanelDialogs(PerformanceActivity.this).setTitle("연결 정보").setMessage((s==null?"연결 대기":s.status)+"\n"+detail+"\nSPORT 자동 표시: "+(AutoSportService.enabled(PerformanceActivity.this)?"켜짐":"꺼짐")+"\n"+AutoSportService.status()+"\n앱 버전: "+BuildInfo.VERSION).setPositiveButton("확인",null).show();}
                 else if(which==3)brakeReferenceDialog();
                 else if(which==4){AutoSportService.setEnabled(PerformanceActivity.this,!AutoSportService.enabled(PerformanceActivity.this));AutoSportService.ui(PerformanceActivity.this,true);}
                 else if(which==5){if(ModeTrace.busy()||ThrottleTrace.busy()){new PanelDialogs(PerformanceActivity.this).setMessage("추적 종료 후 내보내세요. 종료 시 추적 로그는 자동 복사됩니다.").setPositiveButton("확인",null).show();}else{exportPending=true;waitingLease=false;if(client!=null)client.stop();}}
@@ -177,7 +195,7 @@ public final class PerformanceActivity extends Activity {
         }catch(Exception error){state="invalid_reply";}
         if("late_reply".equals(reason))state="late_reply";
         final JSONObject info=new JSONObject();try{
-            info.put("version","1.0.36");info.put("ui_session",uiSession);info.put("epoch",sample.epoch);info.put("sample_id",sample.id);info.put("observed_ns",sample.at);
+            info.put("version",BuildInfo.VERSION);info.put("ui_session",uiSession);info.put("epoch",sample.epoch);info.put("sample_id",sample.id);info.put("observed_ns",sample.at);
             info.put("UI_visible",visible);info.put("window_focus_at_submit",sample.windowFocus);info.put("window_focus_at_reply",hasWindowFocus());info.put("window_ms",sample.windowNs/1000000.0);info.put("ui_ticks",sample.ticks);info.put("native_draw_callbacks",sample.draws);
             info.put("max_tick_gap_ms",sample.maxTickGapNs/1000000.0);info.put("max_draw_callback_gap_ms",sample.maxDrawGapNs/1000000.0);info.put("max_main_queue_late_ms",sample.maxQueueLateNs/1000000.0);
             info.put("max_main_work_ms",Math.max(sample.previousMaxWorkNs,Math.max(0,sample.mainWorkNs))/1000000.0);

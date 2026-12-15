@@ -1,10 +1,17 @@
 # K8 N Performance Dash (Kia K8 Hybrid 6AT & Gasoline/LPi 8AT · GL3)
 
-[English](#english) · [최신 릴리스 다운로드 (v1.2.0-k8)](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.0-k8) · [연동 사운드 앱: K8 N Active Sound Studio](https://github.com/dlatnqls0815-spec/K8-N-Active-Sound-Studio)
+[English](#english) · [최신 릴리스 다운로드 (v1.2.1-k8)](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.1-k8) · [연동 사운드 앱: K8 N Active Sound Studio](https://github.com/dlatnqls0815-spec/K8-N-Active-Sound-Studio)
 
 > **원본 프로젝트 출처:** 이 저장소는 [L3V3L-Z3R0/N-Performance-Dash](https://github.com/L3V3L-Z3R0/N-Performance-Dash) (더 뉴 그랜저 IGPE 3.0 LPI용)를 공식 포크하여 **기아 K8 (GL3 Gen5W) 1.6T 하이브리드(6단) 및 가솔린/LPi(8단)**를 하나의 앱에서 자동 판별해 지원하도록 포팅한 버전입니다.
 
 ---
+
+## v1.2.1-k8 변경 내용
+
+- **로그 저장 버튼:** 화면 오른쪽 위(설정 톱니 옆)와 설정 메뉴의 "로그 저장 (USB)". 누르면 USB 최상위에 `K8-NPerf-log-<날짜-시각>.txt`를 저장합니다(USB가 없으면 내부 저장소). 최근 표시값·주행 모드 원본·차가 보내는 모든 CAN-FD 레코드(바이트별 범위와 시계열)가 들어 있어, 안 나오는 값을 찾는 데 씁니다.
+- **스티어링 휠·서스펜션 칸:** K8 주행 모드 값(1 NORMAL, 2 ECO, 3 SPORT, 6 MY DRIVE/SMART)을 CAN DB 세대 값과 관계없이 풀도록 고쳐, MY DRIVE에서 칸이 비던 경로를 막았습니다.
+- **타이어 공기압(추정):** TPMS_01 레코드의 바이트 4~7을 FL·FR·RL·RR psi로 읽고, 네 값이 모두 15~60이며 서로 비슷할 때만 표시합니다. 실차 확인 전입니다.
+- **아직 안 되는 것:** 변속기 오일·엔진 오일 온도, 배터리 전압은 K8 순정 해석 코드에도 없는 신호라 실차 로그로 위치를 찾은 뒤 지원합니다. 표시가 안 되면 주행 후 **로그 저장** 파일을 이슈로 남겨 주세요.
 
 ## 지원 차종 자동 판별 (`v1.2.0-k8`)
 
@@ -54,16 +61,16 @@
 
 ### 설치 순서 (N ASS 연동 사용 시)
 1. **먼저** [K8 N Active Sound Studio (`v0.12.0-k8`)](https://github.com/dlatnqls0815-spec/K8-N-Active-Sound-Studio/releases/tag/v0.12.0-k8)를 설치합니다.
-2. **그다음** 이 저장소의 [릴리스](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.0-k8)에서 용도에 맞는 파일을 내려받습니다:
-   - **USB 꽂아서 자동 설치 (추천):** **`K8-N-Performance-Dash-1.2.0-k8-USB-install.zip`**
+2. **그다음** 이 저장소의 [릴리스](https://github.com/dlatnqls0815-spec/K8-N-Performance-Dash/releases/tag/v1.2.1-k8)에서 용도에 맞는 파일을 내려받습니다:
+   - **USB 꽂아서 자동 설치 (추천):** **`K8-N-Performance-Dash-1.2.1-k8-USB-install.zip`**
      - 압축을 **USB 최상위(루트)**에 그대로 풉니다 (`NEMESIS.data` + `packages/` 구조 생성). 주차 상태에서 차량에 USB를 꽂고 팝업에서 **예**를 누릅니다.
-     - *(구버전 위에 덮어쓸 때는 USB 최상위 `NEMESIS.data`의 `type=install`을 `type=update`로 변경)*
-   - **NEMESIS Manager에서 직접 선택 / ADB 설치:** **`K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip`**
+     - *(이미 설치된 차에 덮어쓸 때는 `K8-N-Performance-Dash-1.2.1-k8-USB-update.zip`을 쓰거나, USB 최상위 `NEMESIS.data`의 `type=install`을 `type=update`로 변경)*
+   - **NEMESIS Manager에서 직접 선택 / ADB 설치:** **`K8-N-Performance-Dash-1.2.1-k8-Nemesis.zip`**
      - **주의: `-Nemesis.zip`은 압축을 풀지 말고 `.zip` 그대로** 사용하세요. (압축을 USB 최상위에 풀면 `Invalid package descriptor` 오류가 납니다.)
      ```sh
-     adb push K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip /data/local/tmp/
-     adb shell nemesis install --update /data/local/tmp/K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip
-     adb shell rm -f /data/local/tmp/K8-N-Performance-Dash-1.2.0-k8-Nemesis.zip
+     adb push K8-N-Performance-Dash-1.2.1-k8-Nemesis.zip /data/local/tmp/
+     adb shell nemesis install --update /data/local/tmp/K8-N-Performance-Dash-1.2.1-k8-Nemesis.zip
+     adb shell rm -f /data/local/tmp/K8-N-Performance-Dash-1.2.1-k8-Nemesis.zip
      ```
      *(최초 설치 시에는 `--update` 없이 `nemesis install` 실행)*
 3. 기존 `v1.1.0-k8hev`와 동일한 배포 서명 인증서를 사용하므로 설정을 유지한 채 바로 업데이트됩니다.
